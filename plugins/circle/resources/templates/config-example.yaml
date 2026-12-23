@@ -1,0 +1,74 @@
+# Circle — Per-Project Configuration
+# Copy this file to: ~/.circle/projects/<project-name>/config.yaml
+# All fields are optional.
+
+# Domain override (software, business, personal, or general)
+# domain: software
+
+# Guardrails
+guardrails:
+  self_check: true
+  standards_check: true
+
+# TDD enforcement
+tdd:
+  enabled: true
+  enforcement: hard
+
+# Compact handoffs reduce context carried between roles.
+handoff:
+  digest: false
+
+# Per-role context and instructions. Circle uses the current host session configuration.
+agents:
+  arch:
+    context_files:
+      - docs/ARCHITECTURE.md
+      - docs/ADR/
+    extra_instructions: |
+      Follow the project's established architecture and coding standards.
+  impl:
+    context_files:
+      - src/
+    extra_instructions: |
+      Follow project coding standards and existing conventions.
+
+# Test evidence (circle:qa). Text evidence is always produced; this controls screenshots.
+test_evidence:
+  visual: suggest   # suggest = ask once when the interface changes; on = always then; off = never
+  max_captures: 5   # images per ticket
+
+# PR review (circle:pr-review)
+pr_review:
+  agent_a:
+    model: sonnet   # standards/bugs reviewer; `inherit` = current session model
+    # effort: high  # low, medium, high, xhigh or max; unset = none passed
+  agent_b:
+    model: sonnet   # security reviewer; `inherit` = current session model
+    # effort: high
+  platform_review:
+    enabled: true   # set false to disable platform-review dispatch
+  # Files reviewed at the lower 75 threshold, added to root AGENTS.md and CLAUDE.md.
+  # Paths or globs relative to the repository root.
+  # foundational_files:
+  #   - docs/ARCHITECTURE.md
+  #   - "config/**/*.yaml"
+
+# Decision council (circle:council)
+council:
+  advisors:
+    model: sonnet     # 5 advisors; `inherit` = current session model
+    # effort: medium  # low, medium, high, xhigh or max; unset = none passed
+  critics:            # review the advisors' answers; the chairman uses the session model
+    count: 1          # 1 to 5; each extra critic gets its own focus
+    model: opus       # `inherit` = current session model
+    # effort: high
+
+# Parallel implementation of independent sharded tasks
+parallel:
+  enabled: true
+  max_agents: 3
+
+# Full workflow (circle:greenfield)
+greenfield:
+  checkpoints: three   # three = stop at requirements, plan and result; every-phase = also confirm after each role

@@ -1,0 +1,21 @@
+{
+  "name": "circle",
+  "version": "3.9.0",
+  "description": "Universal Agent Skills workflow for Claude Code and Codex with distributed roles, quality gates, Shape Up planning, decision council, and platform-review extensibility",
+  "author": {
+    "name": "Alessio Roberto",
+    "url": "https://github.com/alessioroberto82"
+  },
+  "repository": "https://github.com/alessioroberto82/claude-plugin-circle",
+  "license": "MIT",
+  "keywords": [
+    "circle",
+    "holacracy",
+    "workflow",
+    "development",
+    "quality-gates",
+    "cycle-planning",
+    "shape-up",
+    "pr-review"
+  ]
+}

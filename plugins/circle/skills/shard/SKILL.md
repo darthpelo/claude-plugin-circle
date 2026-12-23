@@ -1,0 +1,185 @@
+---
+name: shard
+description: Splits large documents (PRD, architecture) into atomic shards for context management, so each role loads only the part it needs. Use when PRD or architecture exceeds 3000 tokens.
+---
+
+# Circle Document Sharding
+
+Implements Circle context sharding: splits large documents into atomic task files that roles can load individually, dramatically reducing token usage.
+
+## Soul
+
+Read and apply `../../resources/soul.md` before continuing.
+
+## Why Sharding Matters
+
+When the Implementer works on TASK-001, it doesn't need to load the entire PRD. Sharding splits documents into focused atomic files so each role invocation loads only what's relevant.
+
+- **Without sharding**: The Implementer loads full PRD (~5000+ tokens) every time
+- **With sharding**: The Implementer loads one shard (~200-400 tokens) per task
+- **Result**: each role invocation loads only the shards it needs
+
+## Input
+
+Detect the documents to shard: architecture (`arch/architecture.md`) and, for product requirements, the PRD when one exists (`refine/PRD-*.md`), otherwise the scope requirements document (`scope/requirements.md`); a PRD is not required.
+
+Look in the output folder the caller gives; otherwise, in an orchestrated session (session ID known) whose entry in `session-state.json` has an `output_dir`, in `$BASE/output/{output_dir}/`; otherwise in `$BASE/output/`. Use that one location only: never fill a gap with another session's or the shared documents.
+
+If no documents are there: "No documents to shard. Run `circle:refine` or `circle:scope` first."
+
+## Process
+
+1. **Derive project paths**:
+   ```bash
+   # BASE and PROJECT_NAME come from the Runtime preflight in soul.md (the shared resolver); do not derive them here.
+   ```
+
+   **If within an orchestrated session** (SESSION_ID is known):
+   ```bash
+   mkdir -p $BASE/shards/sessions/$SESSION_ID/{requirements,architecture,tasks}
+   SHARD_BASE=$BASE/shards/sessions/$SESSION_ID
+   ```
+
+   **If standalone** (no session context):
+   ```bash
+   mkdir -p $BASE/shards/{requirements,architecture,tasks}
+   SHARD_BASE=$BASE/shards
+   ```
+
+2. **Analyze documents**: Identify independent sections
+   - Functional requirements → individual requirement shards
+   - Work items / initiatives → individual task shards
+   - Architecture decisions → individual ADR shards
+   - Non-functional requirements → grouped shard
+
+3. **Create a shard for each section**:
+
+   **Requirements shards** → `$SHARD_BASE/requirements/`
+   ```markdown
+   # FR-1.1: User Authentication
+
+   **Type**: Requirement
+   **Priority**: High
+   **Dependencies**: [ADR-001]
+
+   ## Description
+   [extracted section content]
+
+   ## Acceptance Criteria
+   - [ ] Criterion 1
+   - [ ] Criterion 2
+
+   ## References
+   - [ADR-001] Authentication architecture decision
+   ```
+
+   **Architecture shards** → `$SHARD_BASE/architecture/`
+   ```markdown
+   # ADR-001: Authentication Strategy
+
+   **Type**: Architecture Decision
+   **Status**: Proposed
+   **Related Requirements**: [FR-1.1, FR-1.2]
+
+   ## Context
+   [extracted from architecture document]
+
+   ## Decision
+   [the decision made]
+
+   ## Consequences
+   [impact on the system]
+   ```
+
+   **Task shards** → `$SHARD_BASE/tasks/`
+   ```markdown
+   # TASK-001: Implement User Login
+
+   **Type**: Work Item
+   **Priority**: Must Have
+   **Dependencies**: [ADR-001, FR-1.1]
+
+   ## Description
+   Enable users to log in with credentials to access their dashboard.
+
+   ## Acceptance Criteria
+   - [ ] User can enter email and password
+   - [ ] Invalid credentials show error message
+   - [ ] Successful login navigates to dashboard
+
+   ## Technical Notes
+   - Uses AuthenticationManager from ADR-001
+   - Follow MVVM pattern from architecture
+
+   ## Related Shards
+   - [FR-1.1] User Authentication requirement
+   - [ADR-001] Authentication architecture
+   ```
+
+4. **Naming convention**: `{TYPE}-{ID}-{slug}.md`
+   - `FR-1.1-user-authentication.md`
+   - `ADR-001-auth-strategy.md`
+   - `TASK-001-implement-user-login.md`
+
+5. **Update session state**: Record only actual source paths in `sources`; replace `refine/PRD.md` in these examples with `scope/requirements.md` when no PRD exists.
+
+   **If within an orchestrated session** (SESSION_ID is known): write `sharding` to the session entry `sessions[SESSION_ID].sharding`:
+   ```json
+   {
+     "sessions": {
+       "{SESSION_ID}": {
+         "sharding": {
+           "enabled": true,
+           "shards_count": 15,
+           "last_shard_date": "{ISO-8601}",
+           "sources": ["refine/PRD.md", "arch/architecture.md"]
+         }
+       }
+     }
+   }
+   ```
+
+   **If standalone** (no session context): write `sharding` at root level of `session-state.json` (backward-compatible):
+   ```json
+   {
+     "sharding": {
+       "enabled": true,
+       "shards_count": 15,
+       "last_shard_date": "{ISO-8601}",
+       "sources": ["refine/PRD.md", "arch/architecture.md"]
+     }
+   }
+   ```
+
+6. **Display summary**:
+   ```
+   Sharding Complete
+   =================
+   Requirements: 8 shards → ${SHARD_BASE}/requirements/
+   Architecture: 4 shards → ${SHARD_BASE}/architecture/
+   Tasks:        6 shards → ${SHARD_BASE}/tasks/
+
+   Usage:
+   circle:impl TASK-001    ← Implements only TASK-001
+   circle:impl TASK-002    ← Implements only TASK-002
+
+   Each invocation loads only the relevant shard (~300 tokens instead of ~5000).
+   ```
+
+## Post-Sharding Usage
+
+```bash
+# The Implementer works on only TASK-001
+circle:impl TASK-001
+
+# It will read ONLY:
+# - ~/.circle/projects/{project}/shards/tasks/TASK-001.md
+# - Any dependencies referenced in the shard (loaded on demand)
+# - NOT: other tasks, full PRD, future work items
+```
+
+## Circle Principles
+- Progressive disclosure: show only what's needed for the current task
+- Token efficiency: every token saved is context preserved for reasoning
+- Atomic units: each shard is self-contained with declared dependencies
+- Traceability: shards reference their source documents and related shards
