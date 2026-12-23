@@ -1,8 +1,8 @@
 # Getting Started with Circle
 
-Circle is a circle of AI roles that help you build software, plan your business, or organize your personal projects — from initial idea through to working results. Each role has a clear purpose and accountability, following holacracy principles.
+Circle is a circle of AI roles that help you build software — from initial idea through to working code. Each role has a clear purpose and accountability, following holacracy principles.
 
-You talk to them using simple commands in Claude Code. No programming knowledge required.
+You talk to them using simple instructions in Claude Code or Codex. No programming knowledge required.
 
 ## Who is this for?
 
@@ -27,6 +27,7 @@ You don't need to be technical to use Circle. If you can type a sentence and pre
 | **Architecture Owner** | Plans how the software will be structured |
 | **Implementer** | Writes and reviews the actual code |
 | **Quality Guardian** | Makes sure everything works correctly |
+| **E2E Author** | Turns acceptance scenarios into automated end-to-end tests |
 | **Facilitator** | Plans work cycles using Shape Up methodology |
 | **Security Guardian** | Audits security, models threats, checks compliance |
 | **Documentation Steward** | Creates project documentation |
@@ -35,8 +36,8 @@ You don't need to be technical to use Circle. If you can type a sentence and pre
 
 The easiest way to start is by talking to the **Scope Clarifier**. It will ask you questions about what you want to build and help you think through the details.
 
-1. Open Claude Code
-2. Type this and press Enter:
+1. Open Claude Code or Codex
+2. In Claude Code, type this and press Enter; in Codex, ask to use the Circle Scope skill:
 
 ```
 /circle:scope
@@ -52,12 +53,12 @@ That's it. Each role works the same way: type the command, have a conversation, 
 
 ### If you define the product
 
-Start with the Scope Clarifier to gather requirements, then invoke the Refiner to create a product requirements document (PRD) and prioritize features:
+Start with the Scope Clarifier to gather requirements. Scope decides whether refine is needed; invoke the Refiner to create a product requirements document (PRD) and prioritize features only when needed or explicitly selected:
 
 ```
 /circle:scope
 ```
-then
+then, when refine is needed or explicitly selected,
 ```
 /circle:refine
 ```
@@ -92,55 +93,63 @@ After the architecture is designed, invoke the Implementer to start building:
 
 ### If you want the full workflow
 
-The greenfield command runs the entire process from start to finish, with you making decisions at each step:
+The greenfield command runs the entire process from start to finish and stops for your decisions:
 
 ```
 /circle:greenfield
 ```
 
-This walks through: Scope Clarifier (requirements) → Refiner (product plan) → PRD Validator (quality check) → Experience Designer (design) → Architecture Owner (architecture) → Security Guardian (security audit) → Facilitator (cycle planning) → Implementer (simplicity assessment + implementation with TDD) → Quality Guardian (testing + TDD compliance + coherence & scope drift check). You can skip optional steps.
+It runs the roles itself and stops at three points:
+
+1. **Requirements**: what will be built, open decisions, optional phases and the design link, if there is one.
+2. **Plan**: architecture, security verdict and tasks, before any code is written.
+3. **Result**: the QA verdict with its evidence, and the exact commits, pull request and ticket comment. Nothing is published until you say which of these to do.
+
+It also stops when a gate fails or a role has a question it cannot go on without. To confirm every phase instead, set `greenfield.checkpoints: every-phase` in `config.yaml`. You can `pause` and `resume` at any time.
+
+The base workflow is init → Scope Clarifier (requirements) → Architecture Owner (architecture) → Security Guardian (security audit) → Implementer (simplicity assessment + implementation with TDD) → Quality Guardian (testing + TDD compliance + coherence & scope drift check). Scope decides whether Refiner (product plan) is needed; PRD Validator (quality check) is opt-in. Experience Designer (design) runs before architecture and is mandatory when the item has a design link. Otherwise UX, Facilitator (cycle planning), E2E Author (end-to-end tests), and the retrospective are optional.
 
 ## Available commands
 
-Every command starts with `/circle:`. Just type it and press Enter.
+The table uses Claude Code's `/circle:` syntax. In Codex, mention the matching Circle skill or ask in natural language.
 
 | Command | What it does |
 |---------|-------------|
 | `/circle:scope` | Gather requirements and clarify scope |
-| `/circle:brainstorm` | Facilitate divergent ideation using 60+ creative techniques |
-| `/circle:ideate` | Solve hard problems with structured creative frameworks |
 | `/circle:refine` | Create a product plan and prioritize features |
 | `/circle:ux` | Design user experience and interface |
 | `/circle:arch` | Plan software architecture |
 | `/circle:impl` | Implement code |
 | `/circle:qa` | Test and validate quality |
+| `/circle:e2e` | Write end-to-end tests for the acceptance scenarios |
 | `/circle:facilitate` | Plan cycles and coordinate |
 | `/circle:security` | Audit security and model threats |
 | `/circle:docs` | Generate documentation |
 | `/circle:greenfield` | Run the full workflow start to finish |
 | `/circle:cycle` | Run a cycle planning session (Shape Up) |
-| `/circle:code-review` | Review a pull request |
+| `/circle:pr-review` | Review a pull request |
 | `/circle:triage` | Handle review feedback on a pull request |
 | `/circle:validate-prd` | Validate PRD quality before architecture design |
 | `/circle:tdd` | Enforce test-driven development (red-green-refactor cycle) |
 | `/circle:shard` | Split large documents into smaller pieces (saves time and cost) |
-| `/circle:skills-discovery` | Discover and install external skills with security gate |
+| `/circle:skills-discovery` | Discover and install third-party skills with security validation |
+| `/circle:council` | Pressure-test a hard decision with multi-perspective analysis |
 | `/circle:init` | Set up Circle for your current project (run once) |
-| `/circle` | See project status and what's been done (pass `detailed` for version and dependency info) |
+| `/circle` or `circle:status` | See project status and what's been done (pass `detailed` for version and integration info) |
 
 ## Where does everything go?
 
-Circle keeps all its work in a folder on your computer, completely separate from your project files. Nothing gets added to your codebase unless you explicitly ask the Implementer to write code.
+Circle keeps all its work in a folder on your computer, completely separate from your project files. Your codebase changes only when you ask for code work, such as implementation, end-to-end tests or fixes for review comments.
 
-All outputs are saved to: `~/.claude/circle/projects/<your-project>/output/`
+All outputs are saved to: `~/.circle/projects/<your-project>/output/`
 
-Each role saves their work in their own subfolder (e.g., `scope/`, `arch/`, `impl/`).
+Each role saves their work in their own subfolder (e.g., `scope/`, `arch/`, `impl/`). A `/circle:greenfield` session has its own copy of these subfolders in `sessions/<session-id>/`, which stays after the session is completed.
 
 ## Tips
 
 - **You can invoke any role at any time.** There's no strict order — use whoever makes sense for what you need right now.
-- **Roles access context within a session.** If the Scope Clarifier creates requirements, the Refiner can read them when you invoke it to create a product plan.
-- **Make Circle know your project.** Create a Knowledge Pack — a set of Markdown files in `docs/circle/` that describe your project's domain, architecture, build system, and integrations. Every role automatically loads the relevant files. See the [Customization Guide](CUSTOMIZATION.md) for details.
+- **Roles read each other's saved outputs.** If the Scope Clarifier creates requirements, the Refiner can read them when you invoke it to create a product plan.
+- **Make Circle know your project.** Create a Knowledge Pack — a set of Markdown files in `docs/circle/` that describe your project's domain, architecture, build system, and integrations. The roles you map in its `config.yaml` load the relevant files. See the [Customization Guide](CUSTOMIZATION.md) for details.
 - **You can customize how roles behave** per project. See the [Customization Guide](CUSTOMIZATION.md) for details.
 - **All dependencies are optional.** Circle works out of the box. Extra integrations (like Linear for issue tracking) add functionality but aren't required.
 
